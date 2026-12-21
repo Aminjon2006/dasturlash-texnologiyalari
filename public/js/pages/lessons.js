@@ -1,7 +1,7 @@
 // Dars jadvali va dars sahifasi (davomat + baholar).
-import { auth, can, get, post, patch, loadGroups, loadUsers } from '../api.js';
+import { auth, can, get, post, patch, del, loadGroups, loadUsers } from '../api.js';
 import {
-  html, raw, setHTML, on, pageShell, button, icon, empty, errorBox, skeleton, formModal, clean, toast, toastError, options, selectHTML,
+  html, raw, setHTML, on, pageShell, button, icon, empty, errorBox, skeleton, formModal, clean, emptyToNull, confirmDialog, toast, toastError, options, selectHTML,
   isoDay, addDays, utcDay, fmtDay, fullName, lessonBadge, attBadge, ATT, LESSON_STATUS, person, badge
 } from '../ui.js';
 import { homeworkForm } from './homeworks.js';
@@ -130,15 +130,16 @@ export async function lessonPage(view, { id }) {
   const shell = pageShell(view, { title: 'Dars', back: '#/lessons' });
   const [{ data: att }, { data: lesson }] = await Promise.all([get(`/lessons/${id}/attendance`), get(`/lessons/${id}`)]);
   const roster = att.roster;
-  const canMark = can('attendance.mark') && lesson.status !== 'cancelled';
-  const canGrade = can('grade.set') && lesson.status !== 'cancelled';
+  // Ruxsatdan tashqari, dars aynan shu foydalanuvchiniki ekanini server aytadi (att.canMark, att.canGrade)
+  const canMark = can('attendance.mark') && att.canMark && lesson.status !== 'cancelled';
+  const canGrade = can('grade.set') && att.canGrade && lesson.status !== 'cancelled';
   const seeGrades = can('grade.set', 'grade.view_all');
   const grades = seeGrades ? (await get('/grades', { lesson: id, type: 'lesson', limit: 100 }).catch(() => ({ data: [] }))).data : [];
   const gradeOf = new Map(grades.map((g) => [g.student?._id, g]));
 
   shell.setTitle(`${lesson.group?.name} · ${lesson.subject?.name}`, `${fmtDay(lesson.date, { weekday: true })} · ${lesson.startTime || ''}–${lesson.endTime || ''}`);
 
-  if (can('lesson.manage')) {
+  if (can('lesson.manage') && att.canGrade) {
     shell.actions.append(
       button('Tahrirlash', {
         icon: 'edit',
@@ -154,7 +155,7 @@ export async function lessonPage(view, { id }) {
               { name: 'endTime', label: 'Tugash', type: 'time', half: true }
             ],
             async onSubmit(v) {
-              await patch(`/lessons/${id}`, clean(v));
+              await patch(`/lessons/${id}`, emptyToNull(v));
               toast('Dars yangilandi');
               lessonPage(view, { id });
             }
@@ -242,18 +243,26 @@ export async function lessonPage(view, { id }) {
       if (canGrade) {
         const fresh = [];
         const edits = [];
+        const removed = [];
         for (const row of shell.body.querySelectorAll('tr[data-student]')) {
           const v = row.querySelector('[data-score]').value;
-          if (v === '') continue;
+          const old = gradeOf.get(row.dataset.student);
+          if (v === '') {
+            if (old) removed.push(old);
+            continue;
+          }
           const score = Number(v);
           if (!(score >= 0 && score <= 5)) throw new Error("Baho 0 dan 5 gacha bo'lishi kerak");
-          const old = gradeOf.get(row.dataset.student);
           if (!old) fresh.push({ student: row.dataset.student, score });
-          else if (old.score !== score) edits.push(patch(`/grades/${old._id}`, { score }));
+          else if (old.score !== score) edits.push({ id: old._id, score });
         }
+        if (removed.length && !(await confirmDialog(`${removed.length} ta baho o'chirilsinmi?`, { ok: "O'chirish" }))) removed.length = 0;
         if (fresh.length) await post('/grades/bulk', { type: 'lesson', lesson: id, maxScore: 5, grades: fresh });
-        await Promise.all(edits);
-        if (fresh.length || edits.length) done.push('baholar');
+        await Promise.all([
+          ...edits.map((e) => patch(`/grades/${e.id}`, { score: e.score })),
+          ...removed.map((g) => del(`/grades/${g._id}`))
+        ]);
+        if (fresh.length || edits.length || removed.length) done.push('baholar');
       }
       toast(done.length ? `Saqlandi: ${done.join(' va ')}` : "O'zgarish yo'q");
       if (done.length) lessonPage(view, { id });

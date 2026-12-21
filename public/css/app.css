@@ -75,7 +75,7 @@ svg { flex-shrink: 0; }
 .row { display: flex; align-items: center; gap: 10px; }
 .row.wrap { flex-wrap: wrap; }
 .grow { flex: 1; min-width: 0; }
-.stack { display: grid; gap: 16px; }
+.stack { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
 
 /* ---------- Yuklanish ---------- */
 .boot { min-height: 100vh; display: grid; place-items: center; }
@@ -225,6 +225,7 @@ textarea.input { height: auto; min-height: 96px; padding: 10px 12px; resize: ver
 .card-head h3 { font-size: 15px; }
 .card-body { padding: 14px 20px 18px; }
 .grid { display: grid; gap: 16px; }
+.grid > *, .stack > * { min-width: 0; } /* keng jadval sahifani emas, o'zini suradi */
 .grid.c2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .grid.c3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .grid.c4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
@@ -373,7 +374,7 @@ table.table { width: 100%; border-collapse: collapse; }
   .menu-btn { display: inline-flex; }
   .topbar { padding: 0 14px; }
   .view { padding: 18px 14px 48px; }
-  .grid.c2, .grid.c3 { grid-template-columns: 1fr; }
+  .grid.c2, .grid.c3 { grid-template-columns: minmax(0, 1fr); }
   .span2 { grid-column: auto; }
   .login { grid-template-columns: 1fr; }
   .login-art { display: none; }
@@ -384,5 +385,6 @@ table.table { width: 100%; border-collapse: collapse; }
   .grid.c4 { grid-template-columns: 1fr; }
   .filters .input { flex: 1; min-width: 130px; }
   .bar-row { grid-template-columns: 96px 1fr 46px; }
+  .pop { position: fixed; left: 12px; right: 12px; top: 64px; width: auto; max-width: none; }
 }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }

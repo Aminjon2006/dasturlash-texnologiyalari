@@ -12,13 +12,16 @@ export const auth = {
     if (v) localStorage.setItem(TOKEN_KEY, v);
     else localStorage.removeItem(TOKEN_KEY);
   },
-  // Super Admin tanlagan markaz (?center=...)
+  // Super Admin tanlagan markaz (?center=...). Bo'sh = barcha markazlar, u 'all' bo'lib saqlanadi
   get center() {
-    return localStorage.getItem(CENTER_KEY) || '';
+    const v = localStorage.getItem(CENTER_KEY);
+    return !v || v === 'all' ? '' : v;
   },
   set center(v) {
-    if (v) localStorage.setItem(CENTER_KEY, v);
-    else localStorage.removeItem(CENTER_KEY);
+    localStorage.setItem(CENTER_KEY, v || 'all');
+  },
+  get centerChosen() {
+    return localStorage.getItem(CENTER_KEY) !== null;
   },
   get isSuper() {
     return !!this.user?.roles?.includes('SUPER_ADMIN');
@@ -90,4 +93,13 @@ export async function download(path, query, fallbackName) {
 const safe = (allowed, load) => (allowed ? load().then((r) => r.data).catch(() => []) : Promise.resolve([]));
 export const loadGroups = (query) => safe(can('group.view', 'group.create'), () => get('/groups', query));
 export const loadSubjects = () => safe(can('subject.view', 'subject.manage'), () => get('/subjects'));
-export const loadUsers = (role) => safe(can('user.view', 'user.manage'), () => get('/users', { role, limit: 100 }));
+// API bir sahifada ko'pi bilan 100 ta beradi, shuning uchun hamma sahifalar yig'iladi
+export const loadUsers = (role) =>
+  safe(can('user.view', 'user.manage'), async () => {
+    const data = [];
+    for (let page = 1; ; page++) {
+      const res = await get('/users', { role, limit: 100, page });
+      data.push(...res.data);
+      if (!res.data.length || data.length >= res.meta.total) return { data };
+    }
+  });

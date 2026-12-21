@@ -26,6 +26,7 @@ async function paymentForm({ groups, preset = {}, onDone }) {
     }
   });
   const form = m.el.querySelector('form');
+  let autoAmount = ''; // forma o'zi qo'ygan summa: guruh almashsa yangilanadi, qo'lda yozilgani saqlanadi
   async function fillStudents() {
     const id = form.elements.group.value;
     if (!id) return;
@@ -36,7 +37,9 @@ async function paymentForm({ groups, preset = {}, onDone }) {
         html`<option value="">Tanlang</option>${data.students.map((s) => html`<option value="${s._id}">${fullName(s)}</option>`)}`
       );
       if (preset.student && id === preset.group) form.elements.student.value = preset.student;
-      if (!form.elements.amount.value && data.monthlyFee) form.elements.amount.value = data.monthlyFee;
+      if (id !== form.elements.group.value) return; // bu orada boshqa guruh tanlangan
+      const amount = form.elements.amount;
+      if (amount.value === '' || amount.value === autoAmount) amount.value = autoAmount = String(data.monthlyFee || '');
     } catch (err) {
       toastError(err);
     }

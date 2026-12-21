@@ -161,7 +161,13 @@ exports.getAttendance = async (req, res) => {
       const r = byStudent.get(String(s._id));
       return { student: s, status: r?.status || null, note: r?.note || null, markedAt: r?.markedAt || null };
     });
-  ok(res, { lesson, roster });
+  // Frontend tugmalarni shunga qarab ko'rsatadi
+  ok(res, {
+    lesson,
+    roster,
+    canMark: access.canMarkLesson(req, lesson, group),
+    canGrade: access.canGradeLesson(req, lesson, group)
+  });
 };
 
 /**

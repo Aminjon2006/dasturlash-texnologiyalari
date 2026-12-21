@@ -315,6 +315,8 @@ Davomat qilish yoki tahrirlash (bir o'quvchiga bitta yozuv, qayta yuborilsa yang
 
 ### GET `/lessons/:id/attendance`
 
+Javobda `roster` bilan birga `canMark` (davomat qila oladimi) va `canGrade` (baho qo'ya oladimi, darsni tahrirlay oladimi) keladi.
+
 Guruh ro'yxati va har o'quvchi holati:
 
 ```json

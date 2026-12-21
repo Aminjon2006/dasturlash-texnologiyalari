@@ -15,7 +15,7 @@ exports.list = async (req, res) => {
     filter.group = g;
   }
   if (req.query.lesson) filter.lesson = assertId(req.query.lesson, 'lesson');
-  if (req.query.upcoming === 'true') filter.dueDate = { $gte: new Date() };
+  if (req.query.upcoming === 'true') filter.dueDate = { $gte: new Date(new Date().setUTCHours(0, 0, 0, 0)) }; // bugungi muddat ham kiradi
 
   const { page, limit, skip } = paginate(req.query);
   const [items, total] = await Promise.all([

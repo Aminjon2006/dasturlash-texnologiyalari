@@ -1,7 +1,7 @@
 // Foydalanuvchilar: yaratish (rol shu yerda beriladi), tahrir, bloklash, parolni tiklash.
 import { auth, can, get, post, patch, loadSubjects, loadUsers } from '../api.js';
 import {
-  html, on, pageShell, button, icon, formModal, clean, toast, toastError, options, selectHTML, confirmDialog,
+  html, on, pageShell, button, icon, formModal, clean, emptyToNull, toast, toastError, options, selectHTML, confirmDialog,
   fullName, table, fmtDateTime, person, badge, roleBadges, ROLE_LABELS
 } from '../ui.js';
 import { listPage } from './journal.js';
@@ -32,12 +32,12 @@ async function userForm({ user, onDone }) {
             { name: 'password', label: 'Parol', type: 'password', required: true, hint: 'Kamida 6 belgi' },
             { name: 'roles', label: 'Rol', type: 'checks', inline: true, required: true, options: roles.map((r) => ({ value: r, label: ROLE_LABELS[r] })), hint: "Rol keyin o'zgartirilmaydi" }
           ]),
-      { name: 'subjects', label: "O'qituvchi fanlari", type: 'checks', inline: true, options: options(subjects.filter((s) => s.isActive)), showIf: has('TEACHER') },
+      { name: 'subjects', label: "O'qituvchi fanlari", type: 'checks', inline: true, options: options(subjects.filter((s) => s.isActive || ids(user?.subjects).includes(s._id))), showIf: has('TEACHER') },
       { name: 'parents', label: 'Ota-onasi', type: 'checks', options: options(parents, label), showIf: has('STUDENT') },
       { name: 'children', label: 'Farzandlari', type: 'checks', options: options(students, label), showIf: has('PARENT') }
     ],
     async onSubmit(v) {
-      const data = clean(v);
+      const data = user ? emptyToNull(v) : clean(v);
       if (!data.email && !data.phone) throw new Error('Email yoki telefon kiriting');
       if (user) await patch(`/users/${user._id}`, data);
       else await post('/users', data);

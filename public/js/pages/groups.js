@@ -1,7 +1,7 @@
 // Guruhlar ro'yxati va guruh sahifasi (o'quvchilar, sardor, jadval, imtihon bahosi).
 import { can, get, post, patch, del, loadGroups, loadSubjects, loadUsers } from '../api.js';
 import {
-  html, setHTML, on, pageShell, button, icon, empty, formModal, modal, clean, toast, toastError, options, confirmDialog,
+  html, setHTML, on, pageShell, button, icon, empty, formModal, modal, clean, emptyToNull, toast, toastError, options, confirmDialog,
   fullName, days, money, badge, person, table, utcDay, fmtDay, lessonBadge, GROUP_STATUS, DAY_KEYS, DAY_LABELS, pctBadge, pct, selectHTML, isoDay
 } from '../ui.js';
 import { lessonForm } from './lessons.js';
@@ -11,6 +11,8 @@ const DAY_FULL = { mon: 'Dushanba', tue: 'Seshanba', wed: 'Chorshanba', thu: 'Pa
 async function groupForm({ group, onDone }) {
   const [subjects, teachers] = await Promise.all([loadSubjects(), loadUsers('TEACHER')]);
   const ids = (list = []) => list.map((x) => x._id || x);
+  // Guruhga biriktirilgan, lekin nofaol fan yoki bloklangan o'qituvchi ham ro'yxatda qoladi
+  const kept = new Set([...ids(group?.subjects), group?.teacher?._id]);
   formModal({
     title: group ? 'Guruhni tahrirlash' : 'Yangi guruh',
     wide: true,
@@ -19,8 +21,8 @@ async function groupForm({ group, onDone }) {
       : { days: ['mon', 'wed', 'fri'], startTime: '14:00', endTime: '15:30' },
     fields: [
       { name: 'name', label: 'Guruh nomi', required: true, placeholder: 'Masalan: Matematika A1', half: true },
-      { name: 'teacher', label: "Mas'ul o'qituvchi", type: 'select', options: options(teachers.filter((t) => t.isActive), fullName), half: true },
-      { name: 'subjects', label: 'Fanlar', type: 'checks', inline: true, options: options(subjects.filter((s) => s.isActive)) },
+      { name: 'teacher', label: "Mas'ul o'qituvchi", type: 'select', options: options(teachers.filter((t) => t.isActive || kept.has(t._id)), fullName), half: true },
+      { name: 'subjects', label: 'Fanlar', type: 'checks', inline: true, options: options(subjects.filter((s) => s.isActive || kept.has(s._id))) },
       { name: 'days', label: 'Dars kunlari', type: 'checks', inline: true, options: DAY_KEYS.map((d) => ({ value: d, label: DAY_FULL[d] })) },
       { name: 'startTime', label: 'Boshlanish vaqti', type: 'time', half: true },
       { name: 'endTime', label: 'Tugash vaqti', type: 'time', half: true },
@@ -32,9 +34,11 @@ async function groupForm({ group, onDone }) {
         : [])
     ],
     async onSubmit(v) {
-      const data = { ...clean(v), subjects: v.subjects, days: v.days };
-      if (group) await patch(`/groups/${group._id}`, data);
-      else await post('/groups', data);
+      if (group) {
+        const data = { ...emptyToNull(v), monthlyFee: v.monthlyFee ?? 0 };
+        if (v.teacher === (group.teacher?._id || '')) delete data.teacher; // o'zgarmagan
+        await patch(`/groups/${group._id}`, data);
+      } else await post('/groups', { ...clean(v), subjects: v.subjects, days: v.days });
       toast(group ? 'Guruh yangilandi' : 'Guruh yaratildi');
       onDone?.();
     }

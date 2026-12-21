@@ -310,10 +310,12 @@ export function modal({ title, body, footer, wide } = {}) {
   function close() {
     back.remove();
     document.removeEventListener('keydown', onKey);
+    window.removeEventListener('hashchange', close);
   }
   back.addEventListener('mousedown', (e) => e.target === back && close());
   on(back, 'click', '[data-close]', close);
   document.addEventListener('keydown', onKey);
+  window.addEventListener('hashchange', close); // "Orqaga" bosilsa oyna ochiq qolmasin
   document.body.append(back);
   return { el: back, close };
 }
@@ -443,6 +445,9 @@ export function clean(obj) {
   for (const [k, v] of Object.entries(obj)) if (v !== '' && v !== undefined && v !== null) out[k] = v;
   return out;
 }
+
+/** Tahrirlashda: bo'shatilgan maydon null bo'lib yuboriladi, shunda server uni tozalaydi */
+export const emptyToNull = (obj) => Object.fromEntries(Object.entries(obj).map(([k, v]) => [k, v === '' || v === undefined ? null : v]));
 
 /** Tablar: tabs(container, [{ id, label }], (id, pane) => ...) */
 export function tabs(container, items, onSelect, initial) {

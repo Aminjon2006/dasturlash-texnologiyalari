@@ -103,12 +103,15 @@ exports.update = async (req, res) => {
 
   const data = pick(req.body, ['firstName', 'lastName', 'phone', 'email', 'subjects', 'parents', 'children', 'isActive']);
   if (data.isActive === false && sameId(user._id, req.user._id)) throw ApiError.badRequest("O'zingizni bloklay olmaysiz");
+  // Bo'shatilgan email/telefon bazadan o'chiriladi (unique+sparse indeksga null tushmasin)
+  for (const k of ['email', 'phone']) if (k in data && !data[k]) data[k] = undefined;
   await validateRelations(data, user.center);
 
   const before = user.toJSON();
   const oldParents = [...user.parents];
   const oldChildren = [...user.children];
   Object.assign(user, data);
+  if (!user.email && !user.phone) throw ApiError.badRequest('Email yoki telefon kerak');
   await user.save();
   if (data.parents || data.children) await syncFamily(user, oldParents, oldChildren);
 

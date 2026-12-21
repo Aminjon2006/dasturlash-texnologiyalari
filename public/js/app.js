@@ -172,8 +172,8 @@ async function renderShell() {
   let centers = [];
   if (auth.isSuper) {
     centers = await get('/centers').then((r) => r.data).catch(() => []);
-    if (auth.center && !centers.some((c) => c._id === auth.center)) auth.center = '';
-    if (!auth.center && centers[0]) auth.center = centers[0]._id;
+    const lost = auth.center && !centers.some((c) => c._id === auth.center);
+    if ((lost || !auth.centerChosen) && centers[0]) auth.center = centers[0]._id;
   }
   setHTML(
     app,

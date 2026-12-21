@@ -1,5 +1,5 @@
 // E'lonlar: markaz bo'yicha yoki guruhga.
-import { can, get, post, loadGroups } from '../api.js';
+import { auth, can, get, post, loadGroups } from '../api.js';
 import {
   html, setHTML, on, pageShell, button, icon, empty, errorBox, skeleton, formModal, clean, toast, options, selectHTML, fullName, timeAgo, badge, pager
 } from '../ui.js';
@@ -8,9 +8,11 @@ export default async function announcementsPage(view) {
   const { body, actions } = pageShell(view, { title: "E'lonlar" });
   const groups = await loadGroups();
   const staff = can('user.manage', 'group.create'); // markaz bo'yicha e'lonni faqat xodim yuboradi
+  // Sardor faqat o'zi sardor bo'lgan guruhga yubora oladi (boshqa guruhlarini esa ko'radi)
+  const targets = staff || can('lesson.manage') ? groups : groups.filter((g) => g.leader?._id === auth.user._id);
   const state = { group: '', page: 1 };
 
-  if (can('announcement.send') && (staff || groups.length))
+  if (can('announcement.send') && (staff || targets.length))
     actions.append(
       button("E'lon yuborish", {
         icon: 'megaphone',
@@ -19,10 +21,10 @@ export default async function announcementsPage(view) {
           formModal({
             title: "Yangi e'lon",
             submit: 'Yuborish',
-            values: { group: staff ? '' : groups[0]?._id },
+            values: { group: staff ? '' : targets[0]?._id },
             fields: [
               {
-                name: 'group', label: 'Kimga', type: 'select', options: options(groups), required: !staff,
+                name: 'group', label: 'Kimga', type: 'select', options: options(targets), required: !staff,
                 placeholder: staff ? 'Butun markazga' : false,
                 hint: staff ? "Guruh tanlansa: o'quvchilar, ota-onalar va mas'ul o'qituvchiga boradi" : "Guruh o'quvchilari va ota-onalariga boradi"
               },
