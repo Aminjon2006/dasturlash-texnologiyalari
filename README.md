@@ -127,7 +127,7 @@ backend/
 ├── scripts/
 │   ├── seed.js               # Super Admin va demo ma'lumotlar
 │   └── smoke.js              # API tekshiruvi
-├── public/                   # Frontend shu yerga qo'yiladi (HTML, CSS, JS)
+├── public/                   # Frontend: index.html, css/, js/ (pastda batafsil)
 ├── docs/                     # API.md, RUXSATLAR.md, MALUMOTLAR_BAZASI.md
 ├── .env.example
 └── package.json
@@ -217,10 +217,37 @@ Batafsil: [docs/RUXSATLAR.md](docs/RUXSATLAR.md)
 - Baho yoki davomat o'zgarsa `services/audit.js` orqali `auditlogs` ga yoziladi.
 - Yangi ruxsat qo'shish: `src/config/roles.js` ga yozing va [docs/RUXSATLAR.md](docs/RUXSATLAR.md) jadvalini yangilang.
 
-### Frontend bilan ishlash
+### Frontend
 
-`public/` papkasidagi fayllar shu server orqali beriladi (`http://localhost:3000/`).
-Token `localStorage` da saqlanadi va har so'rovga qo'shiladi:
+Frontend `public/` papkasida: sof HTML, CSS va JavaScript (ES modullar). Build bosqichi va tashqi
+kutubxona yo'q, shu server orqali beriladi: `npm run dev` dan keyin `http://localhost:3000/` ni oching.
+
+```
+public/
+├── index.html            # Yagona sahifa (SPA), mavzuni erta o'rnatadi
+├── css/app.css           # Barcha uslublar, yorug' va tungi mavzu (CSS o'zgaruvchilari)
+└── js/
+    ├── app.js            # Kirish sahifasi, menyu, yuqori panel, hash-router, bildirishnomalar
+    ├── api.js            # fetch o'rami: token, can(...), Super Admin uchun ?center=, fayl yuklash
+    ├── ui.js             # html`...` (avtomatik escape), modal, forma, jadval, toast, formatlash
+    └── pages/            # Har modul uchun sahifa
+        ├── dashboard.js      # Bosh sahifa (ruxsatga qarab vidjetlar)
+        ├── lessons.js        # Dars jadvali, dars sahifasi: davomat + baholar
+        ├── groups.js         # Guruhlar, o'quvchilar, sardor, imtihon bahosi
+        ├── journal.js        # Davomat va baholar jurnali
+        ├── my.js             # O'quvchi: davomatim, baholarim, to'lovlarim
+        ├── children.js       # Ota-ona paneli
+        ├── homeworks.js, announcements.js, payments.js, reports.js, users.js
+        └── admin.js          # Fanlar, markazlar, audit log, profil
+```
+
+- **Menyu va tugmalar ruxsatga qaraydi**, rolga emas: `can('grade.set')`. Yo'llar ro'yxati `js/app.js` dagi `ROUTES` da.
+- **Yo'llar** hash orqali: `#/lessons`, `#/lessons/<id>`, `#/groups/<id>`, `#/children/<id>`.
+- **XSS himoyasi**: foydalanuvchi kiritgan matn faqat `` html`...` `` shabloni orqali chiqariladi, u har qiymatni escape qiladi.
+- **Super Admin** yuqori paneldan markaz tanlaydi; tanlov har so'rovga `?center=` bo'lib qo'shiladi.
+- Yangi sahifa qo'shish: `js/pages/` da `export default async function (view, params)` yozing va `ROUTES` ga qo'shing.
+
+Token `localStorage` da saqlanadi va har so'rovga qo'shiladi (soddalashtirilgan ko'rinishi):
 
 ```js
 // public/js/api.js

@@ -3,11 +3,22 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#4f46e5" />
   <title>CodeStart</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%234f46e5'/%3E%3Cpath d='M13 11l-5 5 5 5M19 11l5 5-5 5' fill='none' stroke='white' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+  <script>
+    // Mavzuni sahifa chizilishidan oldin qo'yamiz (miltillash bo'lmasin)
+    (function () {
+      var t = localStorage.getItem('cs_theme');
+      if (!t) t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      document.documentElement.dataset.theme = t;
+    })();
+  </script>
+  <link rel="stylesheet" href="/css/app.css" />
 </head>
 <body>
-  <h1>CodeStart</h1>
-  <p>Backend ishlayapti. Frontend fayllarini shu <code>public/</code> papkasiga qo'ying.</p>
-  <p>API holati: <a href="/api/health">/api/health</a></p>
+  <div id="app"><div class="boot"><div class="spinner"></div></div></div>
+  <div id="toasts" aria-live="polite"></div>
+  <script type="module" src="/js/app.js"></script>
 </body>
 </html>
